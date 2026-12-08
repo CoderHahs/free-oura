@@ -1,9 +1,60 @@
-# oura-local
+# free-oura
 
-A private Oura dashboard that runs only on your Mac. It reads the CSV export from the
-Oura Membership Hub (no Oura API, no membership needed) and serves it on `127.0.0.1`.
+A private Oura dashboard fed by the CSV export from the Oura Membership Hub. It needs no
+Oura API and no Oura membership. There are two ways to use it:
 
-All data lives in `~/.oura-local` (mode 700). Nothing in this repo holds health data.
+- **In your browser (anyone):** open the web app, drop your export zip on it, and see your
+  dashboard. The zip is read inside your browser and kept in its IndexedDB. Nothing is
+  uploaded; the page has no server and its CSP blocks outside requests. Drop a newer
+  export later and it merges in. "Forget my data" deletes it from that browser.
+- **Browser extension, automated (anyone on Chrome or Edge):** requests your export from
+  Oura using the sign-in already in your browser, checks twice a day, and downloads and
+  loads the export when it's ready. Same dashboard, same privacy. See below.
+- **On your Mac, automated (`oura-local` CLI):** requests the export for you, downloads it
+  when it's ready, and serves the same dashboard on `127.0.0.1`. See below.
+
+## Browser app
+
+The app is the static folder `oura_local/static/`. To run it yourself, serve that folder
+with any static host, for example `python3 -m http.server -d oura_local/static 8000`.
+`vercel.json` deploys it to Vercel as-is (no build step) with the same security headers
+the local server sends.
+
+The export zip is read with a small built-in zip reader (`zip.mjs`) that only unpacks the
+four daily CSVs, so large exports with heart-rate files still load quickly.
+`importer.mjs` is a JavaScript port of the Python importer, and a test checks that both
+produce identical rows from the same export.
+
+## Browser extension
+
+```sh
+./extension/build.sh   # writes dist/extension/ and dist/free-oura-extension.zip
+```
+
+Load `dist/extension` with **chrome://extensions → Developer mode → Load unpacked**.
+Clicking the toolbar icon opens the dashboard.
+
+How it works (mirrors `oura_local/download.py`):
+
+1. Twice a day, or on **Check now**, the background worker opens
+   `membership.ouraring.com/data-export` in a background tab.
+2. `hub-main.js` watches that page's own `GetMemberDataExports` reply and `hub.js` passes
+   the export list to the worker. The extension never sees or types your password.
+3. Each finished export not yet loaded is fetched and imported into the extension's
+   IndexedDB with the same `importer.mjs` the web app uses. If the download can't be
+   read automatically, it's left in your Downloads folder so you can drop it in.
+4. If Oura allows a new export and none is pending, it presses **Request your data**.
+5. If Oura sends the tab to its sign-in page, the icon shows **!** and the dashboard
+   shows **Sign in to Oura**.
+
+Permissions: `membership.ouraring.com` and `moi.ouraring.com` only (the Hub and its
+sign-in page), plus alarms, storage, notifications and downloads.
+
+Test against a mock Hub: `./extension/build.sh && node tests/extension/e2e.cjs`.
+
+## CLI (Mac)
+
+All CLI data lives in `~/.oura-local` (mode 700). Nothing in this repo holds health data.
 
 ## How Oura's export works (as of December 2026)
 
@@ -59,5 +110,6 @@ and delete the plist.
 ## Tests
 
 ```sh
-cd tests && ~/.oura-local/venv/bin/python -m unittest -v
+PYTHONPATH=. python3 -m unittest discover -s tests -v   # Python (no Playwright needed)
+node --test tests/js/*.test.mjs                           # browser importer, Node 20+
 ```

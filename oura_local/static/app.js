@@ -1,4 +1,5 @@
-"use strict";
+import { importFiles, sortedDays } from "./importer.mjs";
+import { loadSaved, save, forget } from "./store.mjs";
 
 const NS = "http://www.w3.org/2000/svg";
 const COLORS = {
@@ -281,10 +282,35 @@ function step(dir) {
   }
 }
 
+let wired = false;
+function wire() {
+  if (wired) return;
+  wired = true;
+  $("prevDay").onclick = () => step(-1);
+  $("nextDay").onclick = () => step(1);
+  $("latestDay").onclick = () => goTo(view.lastWithData);
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || !view.days.length) return;
+    if (e.key === "ArrowLeft") step(-1);
+    if (e.key === "ArrowRight") step(1);
+  });
+  $("range").onclick = (e) => {
+    const v = e.target.dataset?.days;
+    if (!v) return;
+    view.range = v === "all" ? "all" : Number(v);
+    renderRange();
+  };
+}
+
 function render(data) {
   const days = calendar(data.days || []);
+  $("landing").hidden = true;
+  $("daynav").hidden = !days.length;
+  $("dash").hidden = false;
   $("samplePill").hidden = data.meta?.sample !== "1";
   if (!days.length) { $("empty").hidden = false; $("cards").hidden = true; $("freshness").textContent = "Waiting for export"; return; }
+  $("empty").hidden = true;
+  $("cards").hidden = false;
   const latestImport = data.imports?.[0]?.imported_at;
   $("freshness").textContent = latestImport ? `Imported ${new Date(latestImport).toLocaleDateString()}` : "";
 
@@ -299,24 +325,140 @@ function render(data) {
     const i = days.findIndex((d) => d.day === pickEl.value);
     if (i >= 0) goTo(i);
   };
-  $("prevDay").onclick = () => step(-1);
-  $("nextDay").onclick = () => step(1);
-  $("latestDay").onclick = () => goTo(view.lastWithData);
-  document.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT") return;
-    if (e.key === "ArrowLeft") step(-1);
-    if (e.key === "ArrowRight") step(1);
-  });
-  $("range").onclick = (e) => {
-    const v = e.target.dataset?.days;
-    if (!v) return;
-    view.range = v === "all" ? "all" : Number(v);
-    renderRange();
-  };
+  wire();
   goTo(view.lastWithData);
 }
 
-fetch("/api/data").then((r) => r.json()).then(render).catch((e) => {
-  $("empty").hidden = false;
-  $("empty").querySelector("p").textContent = `Could not load data: ${e}`;
-});
+// --- Browser mode: the export is read and kept in this browser only. ---
+
+function showLanding(message = "") {
+  $("landing").hidden = false;
+  $("daynav").hidden = true;
+  $("dash").hidden = true;
+  $("addExport").hidden = true;
+  $("forget").hidden = true;
+  $("dayLabel").textContent = "free-oura";
+  $("greeting").textContent = "Your Oura data, on your device";
+  $("freshness").textContent = "";
+  $("status").textContent = message;
+}
+
+async function addFiles(files) {
+  if (!files.length) return;
+  const status = $("status");
+  status.textContent = "Reading your export…";
+  try {
+    const saved = await loadSaved();
+    const days = new Map((saved?.days || []).map((d) => [d.day, d]));
+    const { reports } = await importFiles(files, days);
+    const used = reports.filter((r) => r.days);
+    if (!used.length) throw new Error("No Oura daily files (dailyreadiness, dailysleep, dailyactivity, sleepmodel) were found in it.");
+    const now = new Date().toISOString();
+    const imports = [...used.map((r) => ({ file: r.file, kind: r.kind, rows: r.rows, imported_at: now })),
+      ...(saved?.imports || [])].slice(0, 20);
+    const data = { days: sortedDays(days), imports, meta: {} };
+    await save(data);
+    status.textContent = "";
+    showBrowserData(data);
+  } catch (e) {
+    const msg = `Could not read that file: ${e.message || e}`;
+    if (!$("landing").hidden) status.textContent = msg;
+    else $("freshness").textContent = msg;
+  }
+}
+
+function showBrowserData(data) {
+  render(data);
+  $("addExport").hidden = false;
+  $("forget").hidden = false;
+}
+
+function wireBrowserMode() {
+  const drop = $("drop");
+  $("fileInput").onchange = (e) => addFiles([...e.target.files]);
+  $("addInput").onchange = (e) => addFiles([...e.target.files]);
+  for (const ev of ["dragenter", "dragover"]) {
+    window.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); });
+  }
+  window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) drop.classList.remove("over"); });
+  window.addEventListener("drop", (e) => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    addFiles([...(e.dataTransfer?.files || [])]);
+  });
+  $("forget").onclick = async () => {
+    await forget();
+    view.days = [];
+    showLanding("Your data was removed from this browser.");
+  };
+}
+
+// --- Extension mode: the background worker requests and downloads the export. ---
+
+const EXPORT_URL = "https://membership.ouraring.com/data-export";
+
+function extStatusText(st) {
+  const when = st.lastCheck ? ` Last checked ${new Date(st.lastCheck).toLocaleString()}.` : "";
+  if (st.status === "checking") return "Checking Oura…";
+  if (!st.lastCheck) return "Getting started…";
+  return `${st.message}${when}`;
+}
+
+function wireExtension() {
+  $("extBar").hidden = false;
+  $("webCta").hidden = true;
+  $("steps").hidden = false;
+  const show = (st) => {
+    st = { status: "idle", message: "", ...st };
+    $("extStatus").textContent = extStatusText(st);
+    $("extBar").dataset.status = st.status;
+    $("signIn").hidden = st.status !== "signin";
+    $("signInBig").hidden = st.status !== "signin";
+    $("checkNow").disabled = st.status === "checking";
+    // Onboarding steps: which one is current.
+    const current = st.status === "signin" ? "signin" : st.status === "checking" ? "request" : !st.lastCheck ? "signin" : "wait";
+    const order = ["signin", "request", "wait"];
+    for (const li of $("steps").children) {
+      const i = order.indexOf(li.dataset.step), c = order.indexOf(current);
+      li.className = i < c ? "done" : i === c ? "now" : "";
+    }
+    // In the extension, the zip drop only appears if an automatic download failed.
+    $("manual").hidden = !st.fallback;
+    $("manual").open = !!st.fallback;
+  };
+  chrome.storage.local.get("state").then(({ state }) => show(state || {}));
+  chrome.storage.onChanged.addListener(async (changes) => {
+    if (!changes.state) return;
+    const st = changes.state.newValue || {};
+    show(st);
+    const before = Object.keys(changes.state.oldValue?.downloaded || {}).length;
+    if (Object.keys(st.downloaded || {}).length > before) {
+      const saved = await loadSaved();
+      if (saved?.days?.length) showBrowserData(saved);
+    }
+  });
+  const signIn = () => chrome.tabs.create({ url: EXPORT_URL });
+  $("checkNow").onclick = () => chrome.runtime.sendMessage({ type: "check-now" });
+  $("signIn").onclick = signIn;
+  $("signInBig").onclick = signIn;
+}
+
+async function start() {
+  if (globalThis.chrome?.runtime?.id && location.protocol.endsWith("-extension:")) wireExtension();
+  // The local Python server answers /api/data; a static host (the web version) does not.
+  const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+  try {
+    const r = local ? await fetch("/api/data") : null;
+    if (r?.ok && (r.headers.get("content-type") || "").includes("application/json")) {
+      const data = await r.json();
+      $("foot").textContent = "Private. Served from 127.0.0.1. No data leaves this computer.";
+      return render(data);
+    }
+  } catch { /* no local server: use browser mode */ }
+  wireBrowserMode();
+  const saved = await loadSaved().catch(() => null);
+  if (saved?.days?.length) showBrowserData(saved);
+  else showLanding();
+}
+
+start();

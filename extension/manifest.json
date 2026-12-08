@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "free-oura",
+  "version": "0.1.0",
+  "description": "Requests your Oura data export, downloads it when it's ready, and shows a private dashboard. Your data stays in your browser.",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Open free-oura",
+    "default_icon": {
+      "16": "icon-16.png",
+      "48": "icon-48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "alarms",
+    "storage",
+    "unlimitedStorage",
+    "notifications",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://membership.ouraring.com/*",
+    "https://moi.ouraring.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://membership.ouraring.com/*",
+    "https://moi.ouraring.com/*"
+      ],
+      "js": [
+        "hub-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://membership.ouraring.com/*",
+    "https://moi.ouraring.com/*"
+      ],
+      "js": [
+        "hub.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  }
+}
