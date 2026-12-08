@@ -19,7 +19,7 @@ with zipfile.ZipFile(t / "oura.zip", "w", zipfile.ZIP_DEFLATED) as z:
 const zip = fs.readFileSync(`${TMP}/oura.zip`);
 (async () => {
   const ctx = await chromium.launchPersistentContext('', { headless: true, channel: 'chromium', args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--host-resolver-rules=MAP membership.ouraring.com 127.0.0.1:8443, MAP moi.ouraring.com 127.0.0.1:8443', '--ignore-certificate-errors', '--no-proxy-server'] });
-  let mode = 'ready', requested = 0, signedOut = false;
+  let requested = 0, signedOut = true;
   const https = require('https');
   const srv = https.createServer({ key: fs.readFileSync(`${TMP}/key.pem`), cert: fs.readFileSync(`${TMP}/cert.pem`) }, (req, res) => {
     const u = new URL(req.url, 'https://' + req.headers.host);
@@ -45,17 +45,25 @@ for (const e of j.data.memberDataExports.exports) document.getElementById('l').i
   const p = ctx.pages().find(x => x.url().includes(id)) || await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto(`chrome-extension://${id}/index.html`);
-  await p.waitForSelector('#landing:not([hidden])');
-  // 1. A finished export is downloaded and shown, and a new export is requested.
-  await p.click('#checkNow');
+  // 1. First run while signed out of Oura: onboarding asks the person to sign in.
+  //    No zip drop is offered.
+  await p.waitForSelector('#signInBig:not([hidden])', { timeout: 30000 });
+  assert.ok(await p.isVisible('#steps'));
+  assert.ok(!(await p.isVisible('#drop')));
+  // 2. The person signs in and reaches the export page in their own tab. free-oura checks
+  //    by itself, downloads the finished export, shows it, and requests a new one.
+  signedOut = false;
+  const own = await ctx.newPage();
+  await own.goto('https://membership.ouraring.com/data-export');
   await p.waitForSelector('#dash:not([hidden])', { timeout: 60000 });
   await p.waitForFunction(() => document.getElementById('extStatus').textContent.startsWith('New data loaded'), null, { timeout: 15000 });
+  await own.close();
   assert.equal(requested, 1);
   assert.equal(await p.textContent('#greeting'), 'Monday, December 7');
-  // 2. The same export is not downloaded twice.
+  // 3. The same export is not downloaded twice.
   await p.click('#checkNow');
   await p.waitForFunction(() => /^Oura is preparing/.test(document.getElementById('extStatus').textContent), null, { timeout: 15000 });
-  // 3. A redirect to Oura's sign-in page shows the sign-in prompt.
+  // 4. If Oura signs the person out, the sign-in prompt comes back.
   signedOut = true;
   await p.click('#checkNow');
   await p.waitForSelector('#signIn:not([hidden])', { timeout: 30000 });

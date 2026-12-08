@@ -38,6 +38,10 @@ const waiters = new Map(); // tabId -> resolve(exports)
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg.type === "exports" && sender.tab && waiters.has(sender.tab.id)) {
     waiters.get(sender.tab.id)({ exports: msg.data, url: msg.url });
+  } else if (msg.type === "exports") {
+    // The person just reached the export page in their own tab, so they're signed in:
+    // carry on straight away instead of waiting for the next scheduled check.
+    getState().then((st) => { if (st.status === "signin" || !st.lastCheck) check("signed-in"); });
   }
   if (msg.type === "check-now") check("manual");
 });
@@ -135,7 +139,7 @@ let running = false;
 async function check(reason) {
   if (running) return;
   running = true;
-  await setState({ status: "checking", message: "Checking Oura…" });
+  await setState({ status: "checking", message: "Checking Oura…", fallback: false });
   let tab;
   try {
     const hub = await openHub();
@@ -169,7 +173,7 @@ async function check(reason) {
       await setState({ status: "signin", message: "Sign in to Oura so free-oura can check for your export.", lastCheck: new Date().toISOString() });
       if (reason !== "install") notify("Oura sign-in needed", "Open free-oura and press Sign in to Oura.");
     } else {
-      await setState({ status: "error", message: err.message, lastCheck: new Date().toISOString() });
+      await setState({ status: "error", message: err.message, fallback: !!err.fallback, lastCheck: new Date().toISOString() });
       if (err.fallback) notify("Your Oura export is ready", err.message);
     }
   } finally {
@@ -181,8 +185,11 @@ async function check(reason) {
 // ---------- schedule and entry points ----------
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
-  await chrome.alarms.create(ALARM, { periodInMinutes: 12 * 60, delayInMinutes: 1 });
-  if (reason === "install") chrome.tabs.create({ url: "index.html" });
+  await chrome.alarms.create(ALARM, { periodInMinutes: 12 * 60 });
+  if (reason === "install") {
+    chrome.tabs.create({ url: "index.html" });
+    check("install");
+  }
 });
 chrome.runtime.onStartup.addListener(async () => {
   if (!(await chrome.alarms.get(ALARM))) chrome.alarms.create(ALARM, { periodInMinutes: 12 * 60, delayInMinutes: 1 });

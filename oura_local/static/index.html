@@ -29,20 +29,30 @@
 
 <section class="landing" id="landing" hidden>
   <h2>See your Oura data without a membership</h2>
-  <p id="intro">Drop the zip from Oura's data export here. It is read and stored only in this browser. Nothing is uploaded.</p>
-  <label class="drop" id="drop">
-    <input type="file" id="fileInput" accept=".zip,.csv" multiple hidden>
-    <strong>Drop your Oura export zip</strong>
-    <span>or click to choose it</span>
-  </label>
+  <p id="intro">free-oura asks Oura for your data, downloads it when it's ready, and shows it here. Your data stays in your browser and is never uploaded.</p>
+
+  <div id="webCta">
+    <a class="cta" href="https://github.com/CoderHahs/free-oura#browser-extension" rel="noopener noreferrer" target="_blank">Get the free-oura extension</a>
+    <p class="muted">For Chrome and Edge. Sign in to Oura once and everything else is automatic.</p>
+  </div>
+
+  <ol class="steps" id="steps" hidden>
+    <li data-step="signin"><b>Sign in to Oura</b><span>Use your normal Oura account. free-oura never sees your password.</span>
+      <button class="cta" id="signInBig" hidden>Sign in to Oura</button></li>
+    <li data-step="request"><b>free-oura asks Oura for your data</b><span>This happens automatically after you sign in.</span></li>
+    <li data-step="wait"><b>Oura prepares it</b><span>Usually a few days. Your dashboard appears here on its own when it's ready, and stays up to date.</span></li>
+  </ol>
+
   <p class="status" id="status" role="status"></p>
-  <details>
-    <summary>How do I get my export?</summary>
-    <ol>
-      <li>Sign in at <a href="https://membership.ouraring.com/data-export" rel="noopener noreferrer" target="_blank">membership.ouraring.com/data-export</a>.</li>
-      <li>Press <b>Request your data</b>. Oura emails you when the zip is ready, which can take several days.</li>
-      <li>Download the zip and drop it above. Add newer exports later and they merge in.</li>
-    </ol>
+
+  <details id="manual">
+    <summary>Already have an Oura export zip?</summary>
+    <label class="drop" id="drop">
+      <input type="file" id="fileInput" accept=".zip,.csv" multiple hidden>
+      <strong>Drop your Oura export zip</strong>
+      <span>or click to choose it</span>
+    </label>
+    <p class="muted">Get one at <a href="https://membership.ouraring.com/data-export" rel="noopener noreferrer" target="_blank">membership.ouraring.com/data-export</a> with <b>Request your data</b>. Oura emails you when it's ready.</p>
   </details>
 </section>
 

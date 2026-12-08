@@ -125,3 +125,24 @@ h2 { margin: 0; font-weight: 500; font-size: 16px; }
 .extbar[data-status="signin"], .extbar[data-status="error"] { border-color: #e5484d; color: var(--text); }
 .extbar-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .pill-btn:disabled { opacity: .5; cursor: default; }
+.cta {
+  display: inline-block; margin-top: 8px; padding: 10px 20px; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--sleep); color: #0b0e1a; font: inherit; font-weight: 600; text-decoration: none;
+}
+.cta:hover { filter: brightness(1.08); }
+#webCta { margin: 20px 0; }
+.steps { list-style: none; padding: 0; margin: 24px 0; counter-reset: step; }
+.steps li {
+  counter-increment: step; position: relative; padding: 14px 16px 14px 56px; margin-bottom: 10px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--muted);
+}
+.steps li::before {
+  content: counter(step); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px; border: 1px solid var(--line);
+}
+.steps li b { display: block; color: var(--text); font-weight: 500; }
+.steps li span { font-size: 13px; }
+.steps li .cta { display: block; width: fit-content; }
+.steps li.now { border-color: var(--sleep); }
+.steps li.now::before { background: var(--sleep); color: #0b0e1a; border-color: var(--sleep); }
+.steps li.done::before { content: "✓"; background: var(--readiness); color: #0b0e1a; border-color: var(--readiness); }

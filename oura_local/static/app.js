@@ -400,20 +400,31 @@ const EXPORT_URL = "https://membership.ouraring.com/data-export";
 function extStatusText(st) {
   const when = st.lastCheck ? ` Last checked ${new Date(st.lastCheck).toLocaleString()}.` : "";
   if (st.status === "checking") return "Checking Oura…";
-  if (!st.lastCheck) return "free-oura will check Oura in a minute, then twice a day.";
+  if (!st.lastCheck) return "Getting started…";
   return `${st.message}${when}`;
 }
 
 function wireExtension() {
   $("extBar").hidden = false;
-  $("intro").textContent = "free-oura asks Oura for your data export, downloads it when it's ready, and keeps it only in this browser. "
-    + "Oura can take several days to prepare an export. If you already have a zip, drop it here.";
-  const show = async (st) => {
+  $("webCta").hidden = true;
+  $("steps").hidden = false;
+  const show = (st) => {
     st = { status: "idle", message: "", ...st };
     $("extStatus").textContent = extStatusText(st);
     $("extBar").dataset.status = st.status;
     $("signIn").hidden = st.status !== "signin";
+    $("signInBig").hidden = st.status !== "signin";
     $("checkNow").disabled = st.status === "checking";
+    // Onboarding steps: which one is current.
+    const current = st.status === "signin" ? "signin" : st.status === "checking" ? "request" : !st.lastCheck ? "signin" : "wait";
+    const order = ["signin", "request", "wait"];
+    for (const li of $("steps").children) {
+      const i = order.indexOf(li.dataset.step), c = order.indexOf(current);
+      li.className = i < c ? "done" : i === c ? "now" : "";
+    }
+    // In the extension, the zip drop only appears if an automatic download failed.
+    $("manual").hidden = !st.fallback;
+    $("manual").open = !!st.fallback;
   };
   chrome.storage.local.get("state").then(({ state }) => show(state || {}));
   chrome.storage.onChanged.addListener(async (changes) => {
@@ -426,8 +437,10 @@ function wireExtension() {
       if (saved?.days?.length) showBrowserData(saved);
     }
   });
+  const signIn = () => chrome.tabs.create({ url: EXPORT_URL });
   $("checkNow").onclick = () => chrome.runtime.sendMessage({ type: "check-now" });
-  $("signIn").onclick = () => chrome.tabs.create({ url: EXPORT_URL });
+  $("signIn").onclick = signIn;
+  $("signInBig").onclick = signIn;
 }
 
 async function start() {

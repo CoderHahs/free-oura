@@ -129,7 +129,7 @@ class ServerTest(unittest.TestCase):
         static = Path(server.__file__).parent / "static"
         for f in static.iterdir():
             # A link the user clicks is fine; anything the page would load by itself is not.
-            text = re.sub(r'<a href="https://[^"]+"', "", f.read_text())
+            text = re.sub(r'<a [^>]*href="https://[^"]+"', "", f.read_text())
             # The extension's "Sign in to Oura" button opens this page in a tab when clicked.
             allowed = {"http://www.w3.org/2000/svg", "https://membership.ouraring.com/data-export"}
             urls = [u for u in re.findall(r"https?://[^\s\"')]+", text) if u not in allowed]
