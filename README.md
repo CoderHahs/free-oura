@@ -1,0 +1,63 @@
+# oura-local
+
+A private Oura dashboard that runs only on your Mac. It reads the CSV export from the
+Oura Membership Hub (no Oura API, no membership needed) and serves it on `127.0.0.1`.
+
+All data lives in `~/.oura-local` (mode 700). Nothing in this repo holds health data.
+
+## How Oura's export works (as of December 2026)
+
+1. `https://membership.ouraring.com/` → **Security & Privacy → Export data**
+   (`/data-export`).
+2. Press **Request your data**. The page shows "Request sent" and lists the request
+   as **Pending**.
+3. Oura builds the export later and emails you. The page says "up to 10 days"; in
+   practice it took about six days.
+4. Only one export can be in flight (`canInitiateNewExport` is false while one is pending).
+5. A finished export is a zip with an `App Data/` folder of CSVs (semicolon-separated).
+   The dashboard reads `dailyreadiness`, `dailysleep`, `dailyactivity` and `sleepmodel`.
+   The zip also has `Subscriptions/` (billing and address), which the importer skips.
+
+The page reads its list from the `GetMemberDataExports` GraphQL query on
+`moi.ouraring.com`. Each export has `id`, `status` (`scheduled`, `processing`,
+`completed`, `failed`, `cancelled`), `createdAt`, and for completed ones `completedAt`
+and `downloadUrlExpiresAt`.
+
+Other `App Data` CSVs under 50,000 rows are kept in the `raw_rows` table for later use.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `oura-local login` | Opens a visible browser. You sign in. It never types anything. |
+| `oura-local download` | Saves any completed export to `~/.oura-local/raw/YYYY-MM-DD/`, then requests a new one if allowed. Exits 2 and shows "Oura sign-in needed" if the session expired. |
+| `oura-local import [--force]` | Upserts the CSVs into `~/.oura-local/oura.db`, keyed by day. |
+| `oura-local nightly` | `download` then `import`. launchd runs this at 10:00. |
+| `oura-local serve [--port 8780]` | Dashboard at `http://127.0.0.1:8780`. |
+| `oura-local demo --db PATH` | Builds a sample database for testing. Refuses the real one. |
+
+## Install
+
+Run in your own Terminal:
+
+```sh
+./install.sh
+```
+
+It installs the package into `~/.oura-local/venv`, then loads
+`~/Library/LaunchAgents/local.free-oura.nightly.plist`, which runs `oura-local nightly`
+at 10:00. Logs go to `~/.oura-local/logs/`. Undo: `launchctl bootout gui/$(id -u)/local.free-oura.nightly`
+and delete the plist.
+
+## Privacy
+
+- The server binds `127.0.0.1`, rejects other `Host` headers, and sends a CSP of
+  `default-src 'self'`. All JS and CSS are bundled; there are no outside requests.
+- Data, browser profile and logs stay in `~/.oura-local`. `.gitignore` blocks
+  `*.csv`, `*.zip`, `*.db` and `browser/`.
+
+## Tests
+
+```sh
+cd tests && ~/.oura-local/venv/bin/python -m unittest -v
+```

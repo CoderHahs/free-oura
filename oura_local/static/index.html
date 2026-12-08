@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring · Local</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <p class="eyebrow" id="dayLabel">Today</p>
+    <h1 id="greeting">Your day</h1>
+  </div>
+  <div class="top-right">
+    <span class="pill pill-sample" id="samplePill" hidden>Sample data</span>
+    <span class="pill" id="freshness"></span>
+  </div>
+</header>
+<nav class="daynav" aria-label="Choose a day">
+  <button id="prevDay" aria-label="Previous day with data">‹</button>
+  <input type="date" id="dayPick" aria-label="Pick a day">
+  <button id="nextDay" aria-label="Next day with data">›</button>
+  <button id="latestDay" class="text">Latest</button>
+</nav>
+
+<main>
+  <section class="rings" id="rings"></section>
+
+  <section class="empty" id="empty" hidden>
+    <h2>No data yet</h2>
+    <p>Your Oura export is still being prepared. The nightly job imports it when it arrives.</p>
+  </section>
+
+  <section class="grid" id="cards">
+    <article class="card wide" id="sleepCard">
+      <div class="card-head"><h2>Sleep stages</h2><span class="muted" id="sleepWindow"></span></div>
+      <div id="hypno"></div>
+      <div class="stage-bar" id="stageBar"></div>
+      <ul class="stage-legend" id="stageLegend"></ul>
+    </article>
+    <article class="card metric" id="rhrCard"></article>
+    <article class="card metric" id="hrvCard"></article>
+    <article class="card metric" id="tempCard"></article>
+    <article class="card metric" id="stepsCard"></article>
+  </section>
+
+  <section class="trends">
+    <div class="trends-head">
+      <div><h2>Trends</h2><span class="muted" id="rangeNote"></span></div>
+      <div class="seg" role="tablist" id="range">
+        <button data-days="7">7 days</button>
+        <button data-days="30" class="on">30 days</button>
+        <button data-days="90">90 days</button>
+        <button data-days="all">All</button>
+      </div>
+    </div>
+    <div class="grid" id="trendGrid"></div>
+  </section>
+</main>
+<footer class="foot">Private. Served from 127.0.0.1. No data leaves this Mac.</footer>
+<script src="/app.js"></script>
+</body>
+</html>

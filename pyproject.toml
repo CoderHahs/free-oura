@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oura-local"
+version = "0.1.0"
+description = "Private, Mac-only Oura dashboard fed by the Membership Hub CSV export"
+requires-python = ">=3.11"
+dependencies = ["playwright>=1.50"]
+
+[project.scripts]
+oura-local = "oura_local.cli:main"
+
+[tool.setuptools]
+packages = ["oura_local"]
+
+[tool.setuptools.package-data]
+oura_local = ["static/*"]
