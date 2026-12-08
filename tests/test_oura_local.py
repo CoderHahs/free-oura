@@ -14,7 +14,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from oura_local import importer, server
-from oura_local.download import extract_zip
+from oura_local.archive import extract_zip
 from oura_local.sample import write_sample
 
 
@@ -128,7 +128,8 @@ class ServerTest(unittest.TestCase):
     def test_static_assets_make_no_outside_calls(self):
         static = Path(server.__file__).parent / "static"
         for f in static.iterdir():
-            text = f.read_text()
+            # A link the user clicks is fine; anything the page would load by itself is not.
+            text = re.sub(r'<a href="https://[^"]+"', "", f.read_text())
             urls = [u for u in re.findall(r"https?://[^\s\"')]+", text) if u != "http://www.w3.org/2000/svg"]
             self.assertEqual(urls, [], f.name)
 

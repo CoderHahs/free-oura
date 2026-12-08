@@ -1,9 +1,30 @@
-# oura-local
+# free-oura
 
-A private Oura dashboard that runs only on your Mac. It reads the CSV export from the
-Oura Membership Hub (no Oura API, no membership needed) and serves it on `127.0.0.1`.
+A private Oura dashboard fed by the CSV export from the Oura Membership Hub. It needs no
+Oura API and no Oura membership. There are two ways to use it:
 
-All data lives in `~/.oura-local` (mode 700). Nothing in this repo holds health data.
+- **In your browser (anyone):** open the web app, drop your export zip on it, and see your
+  dashboard. The zip is read inside your browser and kept in its IndexedDB. Nothing is
+  uploaded; the page has no server and its CSP blocks outside requests. Drop a newer
+  export later and it merges in. "Forget my data" deletes it from that browser.
+- **On your Mac, automated (`oura-local` CLI):** requests the export for you, downloads it
+  when it's ready, and serves the same dashboard on `127.0.0.1`. See below.
+
+## Browser app
+
+The app is the static folder `oura_local/static/`. To run it yourself, serve that folder
+with any static host, for example `python3 -m http.server -d oura_local/static 8000`.
+`vercel.json` deploys it to Vercel as-is (no build step) with the same security headers
+the local server sends.
+
+The export zip is read with a small built-in zip reader (`zip.mjs`) that only unpacks the
+four daily CSVs, so large exports with heart-rate files still load quickly.
+`importer.mjs` is a JavaScript port of the Python importer, and a test checks that both
+produce identical rows from the same export.
+
+## CLI (Mac)
+
+All CLI data lives in `~/.oura-local` (mode 700). Nothing in this repo holds health data.
 
 ## How Oura's export works (as of December 2026)
 
@@ -59,5 +80,6 @@ and delete the plist.
 ## Tests
 
 ```sh
-cd tests && ~/.oura-local/venv/bin/python -m unittest -v
+PYTHONPATH=. python3 -m unittest discover -s tests -v   # Python (no Playwright needed)
+node --test tests/js/*.test.mjs                           # browser importer, Node 20+
 ```

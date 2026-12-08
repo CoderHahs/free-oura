@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ring · Local</title>
+<title>free-oura · your Oura data, on your device</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -15,16 +15,37 @@
   <div class="top-right">
     <span class="pill pill-sample" id="samplePill" hidden>Sample data</span>
     <span class="pill" id="freshness"></span>
+    <label class="pill pill-btn" id="addExport" hidden>Add export<input type="file" id="addInput" accept=".zip,.csv" multiple hidden></label>
+    <button class="pill pill-btn" id="forget" hidden>Forget my data</button>
   </div>
 </header>
-<nav class="daynav" aria-label="Choose a day">
+<section class="landing" id="landing" hidden>
+  <h2>See your Oura data without a membership</h2>
+  <p>Drop the zip from Oura's data export here. It is read and stored only in this browser. Nothing is uploaded.</p>
+  <label class="drop" id="drop">
+    <input type="file" id="fileInput" accept=".zip,.csv" multiple hidden>
+    <strong>Drop your Oura export zip</strong>
+    <span>or click to choose it</span>
+  </label>
+  <p class="status" id="status" role="status"></p>
+  <details>
+    <summary>How do I get my export?</summary>
+    <ol>
+      <li>Sign in at <a href="https://membership.ouraring.com/data-export" rel="noopener noreferrer" target="_blank">membership.ouraring.com/data-export</a>.</li>
+      <li>Press <b>Request your data</b>. Oura emails you when the zip is ready, which can take several days.</li>
+      <li>Download the zip and drop it above. Add newer exports later and they merge in.</li>
+    </ol>
+  </details>
+</section>
+
+<nav class="daynav" id="daynav" hidden aria-label="Choose a day">
   <button id="prevDay" aria-label="Previous day with data">‹</button>
   <input type="date" id="dayPick" aria-label="Pick a day">
   <button id="nextDay" aria-label="Next day with data">›</button>
   <button id="latestDay" class="text">Latest</button>
 </nav>
 
-<main>
+<main id="dash" hidden>
   <section class="rings" id="rings"></section>
 
   <section class="empty" id="empty" hidden>
@@ -58,7 +79,7 @@
     <div class="grid" id="trendGrid"></div>
   </section>
 </main>
-<footer class="foot">Private. Served from 127.0.0.1. No data leaves this Mac.</footer>
-<script src="/app.js"></script>
+<footer class="foot" id="foot">Private. Your data stays on this device.</footer>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

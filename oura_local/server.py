@@ -9,7 +9,8 @@ from . import paths
 
 HOST = "127.0.0.1"
 STATIC = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/style.css": ("style.css", "text/css")}
+          "/style.css": ("style.css", "text/css"), "/importer.mjs": ("importer.mjs", "text/javascript"),
+          "/zip.mjs": ("zip.mjs", "text/javascript"), "/store.mjs": ("store.mjs", "text/javascript")}
 HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; "
                                "script-src 'self'; connect-src 'self'; frame-ancestors 'none'; "

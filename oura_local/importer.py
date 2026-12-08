@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import paths
-from .download import extract_zip
+from .archive import extract_zip
 
 log = logging.getLogger("oura.import")
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
