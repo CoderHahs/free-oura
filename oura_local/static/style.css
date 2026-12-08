@@ -117,3 +117,11 @@ h2 { margin: 0; font-weight: 500; font-size: 16px; }
 .landing summary { cursor: pointer; color: var(--text); }
 .landing a { color: var(--sleep); }
 .pill:empty { display: none; }
+.extbar {
+  max-width: 1072px; margin: 20px max(24px, calc(50% - 536px)) 0; padding: 10px 16px; display: flex; gap: 12px;
+  justify-content: space-between; align-items: center; border: 1px solid var(--line);
+  border-radius: 16px; background: var(--card); color: var(--muted); font-size: 13px;
+}
+.extbar[data-status="signin"], .extbar[data-status="error"] { border-color: #e5484d; color: var(--text); }
+.extbar-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.pill-btn:disabled { opacity: .5; cursor: default; }

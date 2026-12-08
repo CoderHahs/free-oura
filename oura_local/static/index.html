@@ -19,9 +19,17 @@
     <button class="pill pill-btn" id="forget" hidden>Forget my data</button>
   </div>
 </header>
+<section class="extbar" id="extBar" hidden>
+  <span id="extStatus" role="status"></span>
+  <span class="extbar-actions">
+    <button class="pill pill-btn" id="signIn" hidden>Sign in to Oura</button>
+    <button class="pill pill-btn" id="checkNow">Check now</button>
+  </span>
+</section>
+
 <section class="landing" id="landing" hidden>
   <h2>See your Oura data without a membership</h2>
-  <p>Drop the zip from Oura's data export here. It is read and stored only in this browser. Nothing is uploaded.</p>
+  <p id="intro">Drop the zip from Oura's data export here. It is read and stored only in this browser. Nothing is uploaded.</p>
   <label class="drop" id="drop">
     <input type="file" id="fileInput" accept=".zip,.csv" multiple hidden>
     <strong>Drop your Oura export zip</strong>

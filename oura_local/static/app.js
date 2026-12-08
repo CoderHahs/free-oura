@@ -393,7 +393,45 @@ function wireBrowserMode() {
   };
 }
 
+// --- Extension mode: the background worker requests and downloads the export. ---
+
+const EXPORT_URL = "https://membership.ouraring.com/data-export";
+
+function extStatusText(st) {
+  const when = st.lastCheck ? ` Last checked ${new Date(st.lastCheck).toLocaleString()}.` : "";
+  if (st.status === "checking") return "Checking Oura…";
+  if (!st.lastCheck) return "free-oura will check Oura in a minute, then twice a day.";
+  return `${st.message}${when}`;
+}
+
+function wireExtension() {
+  $("extBar").hidden = false;
+  $("intro").textContent = "free-oura asks Oura for your data export, downloads it when it's ready, and keeps it only in this browser. "
+    + "Oura can take several days to prepare an export. If you already have a zip, drop it here.";
+  const show = async (st) => {
+    st = { status: "idle", message: "", ...st };
+    $("extStatus").textContent = extStatusText(st);
+    $("extBar").dataset.status = st.status;
+    $("signIn").hidden = st.status !== "signin";
+    $("checkNow").disabled = st.status === "checking";
+  };
+  chrome.storage.local.get("state").then(({ state }) => show(state || {}));
+  chrome.storage.onChanged.addListener(async (changes) => {
+    if (!changes.state) return;
+    const st = changes.state.newValue || {};
+    show(st);
+    const before = Object.keys(changes.state.oldValue?.downloaded || {}).length;
+    if (Object.keys(st.downloaded || {}).length > before) {
+      const saved = await loadSaved();
+      if (saved?.days?.length) showBrowserData(saved);
+    }
+  });
+  $("checkNow").onclick = () => chrome.runtime.sendMessage({ type: "check-now" });
+  $("signIn").onclick = () => chrome.tabs.create({ url: EXPORT_URL });
+}
+
 async function start() {
+  if (globalThis.chrome?.runtime?.id && location.protocol.endsWith("-extension:")) wireExtension();
   // The local Python server answers /api/data; a static host (the web version) does not.
   const local = ["127.0.0.1", "localhost"].includes(location.hostname);
   try {
